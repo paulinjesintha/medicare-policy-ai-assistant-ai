@@ -101,6 +101,11 @@ def initialize_clients():
 # 4. RAG retrieval and generation
 # ----------------------------------
 
+
+# ----------------------------------
+# 4. RAG retrieval and generation
+# ----------------------------------
+
 def ask_medicare(question):
 
     index, host, ai_gateway_token = initialize_clients()
@@ -128,8 +133,7 @@ def ask_medicare(question):
 
     if sources.empty:
         return (
-            "I couldn't retrieve relevant Medicare policy "
-            "passages for this question.",
+            "I couldn't retrieve relevant Medicare policy passages for this question.",
             sources
         )
 
@@ -163,44 +167,46 @@ Requirements:
 """
 
     # Generate answer using Databricks Model Serving
-    
-response = requests.post(
-    host + "/ai-gateway/mlflow/v1/chat/completions",
+    response = requests.post(
 
-    headers={
-        "Authorization": f"Bearer {ai_gateway_token}",
-        "Content-Type": "application/json"
-    },
+        host + "/ai-gateway/mlflow/v1/chat/completions",
 
-    json={
-        "model": CHAT_MODEL,
-        "messages": [
-            {
-                "role": "system",
-                "content": system_prompt
-            },
-            {
-                "role": "user",
-                "content": f"""
+        headers={
+            "Authorization": f"Bearer {ai_gateway_token}",
+            "Content-Type": "application/json"
+        },
+
+        json={
+            "model": CHAT_MODEL,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": f"""
 QUESTION:
 {question}
 
 POLICY CONTEXT:
 {context}
 """
-            }
-        ],
-        "temperature": 0.1,
-        "max_tokens": 1200
-    },
+                }
+            ],
+            "temperature": 0.1,
+            "max_tokens": 1200
+        },
 
-    timeout=90
-)
+        timeout=90
+    )
 
-response.raise_for_status()
+    response.raise_for_status()
 
-answer = response.json()["choices"][0]["message"]["content"]
+    answer = response.json()["choices"][0]["message"]["content"]
 
+    # Return answer and supporting source documents
+    return answer, sources
 
 
 # ----------------------------------
