@@ -5,3 +5,4 @@ databricks-sdk
 openai
 pandas
 requests
+databricks-ai-search>=0.81.0

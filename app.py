@@ -55,27 +55,20 @@ VS_ENDPOINT = os.environ["AI_SEARCH_ENDPOINT"]
 # ----------------------------------
 
 
+
 @st.cache_resource
 def initialize_clients():
 
-    # Workspace authentication using app identity
-    workspace = WorkspaceClient()
-
-    # Get workspace URL
-    host = os.environ["DATABRICKS_HOST"]
-
-    if not host.startswith("https://"):
-        host = "https://" + host
-
-    # Get automatically injected app credentials
+    host = os.environ["DATABRICKS_HOST"].rstrip("/")
     client_id = os.environ["DATABRICKS_CLIENT_ID"]
     client_secret = os.environ["DATABRICKS_CLIENT_SECRET"]
 
-    # Initialize AI Search with service principal
+    # Initialize AI Search with narrow OAuth scopes
     search_client = AISearchClient(
         workspace_url=host,
         service_principal_client_id=client_id,
-        service_principal_client_secret=client_secret
+        service_principal_client_secret=client_secret,
+        oauth_scopes=["vector-search", "model-serving"]
     )
 
     # Connect to existing Vector Search index
@@ -84,7 +77,23 @@ def initialize_clients():
         index_name=INDEX_NAME
     )
 
-    return index, workspace
+    # Request a separate token for AI Gateway
+    token_response = requests.post(
+        f"{host}/oidc/v1/token",
+        auth=(client_id, client_secret),
+        data={
+            "grant_type": "client_credentials",
+            "scope": "ai-gateway"
+        },
+        timeout=30
+    )
+
+    token_response.raise_for_status()
+
+    ai_gateway_token = token_response.json()["access_token"]
+
+    return index, host, ai_gateway_token
+
 
 
 
@@ -94,7 +103,7 @@ def initialize_clients():
 
 def ask_medicare(question):
 
-    index, workspace = initialize_clients()
+    index, host, ai_gateway_token = initialize_clients()
 
     # Retrieve relevant policy chunks
     search_response = index.similarity_search(
@@ -154,45 +163,44 @@ Requirements:
 """
 
     # Generate answer using Databricks Model Serving
-    response = requests.post(
-        workspace.config.host.rstrip("/")
-        + "/ai-gateway/mlflow/v1/chat/completions",
+    
+response = requests.post(
+    host + "/ai-gateway/mlflow/v1/chat/completions",
 
-        headers={
-            **workspace.config.authenticate(),
-            "Content-Type": "application/json"
-        },
+    headers={
+        "Authorization": f"Bearer {ai_gateway_token}",
+        "Content-Type": "application/json"
+    },
 
-        json={
-            "model": CHAT_MODEL,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": f"""
+    json={
+        "model": CHAT_MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": system_prompt
+            },
+            {
+                "role": "user",
+                "content": f"""
 QUESTION:
 {question}
 
 POLICY CONTEXT:
 {context}
 """
-                }
-            ],
-            "temperature": 0.1,
-            "max_tokens": 1200
-        },
+            }
+        ],
+        "temperature": 0.1,
+        "max_tokens": 1200
+    },
 
-        timeout=90
-    )
+    timeout=90
+)
 
-    response.raise_for_status()
+response.raise_for_status()
 
-    answer = response.json()["choices"][0]["message"]["content"]
+answer = response.json()["choices"][0]["message"]["content"]
 
-    return answer, sources
 
 
 # ----------------------------------
