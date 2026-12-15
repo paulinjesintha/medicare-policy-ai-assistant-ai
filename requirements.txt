@@ -1,0 +1,7 @@
+
+streamlit
+databricks-ai-search==0.85
+databricks-sdk
+openai
+pandas
+requests
