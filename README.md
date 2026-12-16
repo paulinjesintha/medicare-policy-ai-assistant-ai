@@ -40,6 +40,7 @@ With the app, users can ask natural-language questions about Medicare policies a
                        v
              Databricks Vector Search
                        |
+                       v
              User Natural-Language Query
                        |
                        v
