@@ -82,14 +82,15 @@ With the app, users can ask natural-language questions about Medicare policies a
 | Data storage | Delta Lake |
 | Change tracking | Delta Change Data Feed |
 | Document processing | Python, PDF text extraction |
-| Embedding model | `system.ai.gte_large_en_v1_5` |
+| Embedding model | GTE Large English `system.ai.gte_large_en_v1_5` |
 | Vector database/search | Databricks Vector Search |
-| LLM | `system.ai.gpt-oss-120b` |
+| LLM | GPT OSS 120B `system.ai.gpt-oss-120b` |
 | Retrieval integration | Databricks AI Search SDK |
 | Application framework | Streamlit |
 | Backend authentication | Databricks Service Principal / OAuth |
 | Version control | Git and GitHub |
 | Public application hosting | Streamlit Community Cloud |
+
 
 ## Source Documents
 
@@ -288,6 +289,17 @@ The application provides a conversational interface for users to:
 Integrated the Streamlit frontend with Databricks Vector Search and the model-serving backend.
 
 ### 11. Public Application Deployment
+
+End-to-end request flow:
+
+1. User question
+2. Streamlit chat interface  
+3. Service-principal authentication to Databricks
+4. Databricks Vector Search retrieves relevant chunks
+5. Retrieved policy text + document/page metadata form the context
+6. GPT OSS 120B generates an evidence-grounded answer
+7. Streamlit displays the answer + supporting manual + page references
+
 
 Deployed the Streamlit application through Streamlit Community Cloud.
 
